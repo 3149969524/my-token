@@ -600,12 +600,13 @@
 
     <script>
         // ===== 留言系统（GitHub 存储 + CDN加速 + 管理员模式）=====
-        var GH_TOKEN = ['github_pat_','11CR3NF3I0','ZBJzKgb1Dn','LH_A156182','be1TmOD1JT','bcwxbcYDTx','4acfp6lzoO','g1V3RdHUVG','TG5WQv5Hgu','II'].join('');
+        var WRITE_API = 'https://YOUR-WORKER.workers.dev'; // TODO: 部署 Worker 后替换为实际地址
         var GH_OWNER = '3149969524';
         var GH_REPO = 'my-data';
         var GH_FILE = 'messages.json';
         var RAW_URL = 'https://raw.githubusercontent.com/' + GH_OWNER + '/' + GH_REPO + '/main/' + GH_FILE;
-        var API_URL = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE;
+        var API_URL = WRITE_API + '/read/' + GH_FILE;
+        var WRITE_URL = WRITE_API + '/write/' + GH_FILE;
         var CDN_URL = 'https://cdn.jsdelivr.net/gh/' + GH_OWNER + '/' + GH_REPO + '@main/' + GH_FILE;
         var PURGE_URL = 'https://purge.jsdelivr.net/gh/' + GH_OWNER + '/' + GH_REPO + '@main/' + GH_FILE;
         var MAX_MSGS = 200;
@@ -683,7 +684,7 @@
         }
 
         // ===== 管理员密码 =====
-        var ADMIN_PASSWORD = 'hmj1314520';
+        var ADMIN_PASSWORD = 'WangChao!2026#Yu';
         var isAdmin = localStorage.getItem('msgboard_admin') === '1';
 
         function escapeHtml(text) {
@@ -947,7 +948,6 @@
             try {
                 var resp = await fetchWithTimeout(API_URL + '?t=' + Date.now(), {
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json'
                     }
                 }, 12000);
@@ -1039,10 +1039,9 @@
                 var putBody = { message: 'Update messages', content: contentB64 };
                 if (lastSha) putBody.sha = lastSha;
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1065,10 +1064,9 @@
                         if (freshMsgs.length > MAX_MSGS) freshMsgs = freshMsgs.slice(freshMsgs.length - MAX_MSGS);
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
                         var retryBody = { message: 'Update messages', content: retryB64, sha: lastSha };
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },
@@ -1159,10 +1157,9 @@
                 var contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: msgs}))));
                 var putBody = { message: 'Add reply', content: contentB64, sha: lastSha };
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1187,10 +1184,9 @@
                             if (freshMsgs[msgIndex].replies.length > 50) freshMsgs[msgIndex].replies = freshMsgs[msgIndex].replies.slice(-50);
                         }
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },
@@ -1255,10 +1251,9 @@
                 var contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: msgs}))));
                 var putBody = { message: 'Delete a reply', content: contentB64, sha: lastSha };
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1282,10 +1277,9 @@
                             }
                         }
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },
@@ -1348,10 +1342,9 @@
                 var contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: msgs}))));
                 var putBody = { message: 'Toggle pin', content: contentB64, sha: lastSha };
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1376,10 +1369,9 @@
                             }
                         }
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },
@@ -1439,10 +1431,9 @@
                 var contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: msgs}))));
                 var putBody = { message: 'Delete a message', content: contentB64, sha: lastSha };
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1461,10 +1452,9 @@
                         var freshMsgs = retryData.messages;
                         if (msgIndex < freshMsgs.length) freshMsgs.splice(msgIndex, 1);
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },
@@ -1531,10 +1521,9 @@
                 var contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: msgs}))));
                 var putBody = { message: 'Batch delete messages', content: contentB64, sha: lastSha };
 
-                var putResp = await fetchWithTimeout(API_URL, {
+                var putResp = await fetchWithTimeout(WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + GH_TOKEN,
                         'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
@@ -1560,10 +1549,9 @@
                             }
                         }
                         var retryB64 = btoa(unescape(encodeURIComponent(JSON.stringify({messages: freshMsgs}))));
-                        var retryResp = await fetchWithTimeout(API_URL, {
+                        var retryResp = await fetchWithTimeout(WRITE_URL, {
                             method: 'PUT',
                             headers: {
-                                'Authorization': 'token ' + GH_TOKEN,
                                 'Accept': 'application/vnd.github+json',
                                 'Content-Type': 'application/json'
                             },

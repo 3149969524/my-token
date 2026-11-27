@@ -1,7 +1,7 @@
 import json, base64, time, re, random, os
 
 TOKEN = os.environ.get('GH_TOKEN', '')
-REPO = '3149969524/my-token'
+REPO = '3149969524/my-data'
 API = f'https://api.github.com/repos/{REPO}/contents/messages.json'
 HEADERS = ['-H', f'Authorization: token {TOKEN}', '-H', 'Accept: application/vnd.github+json']
 
@@ -46,9 +46,18 @@ def is_spam(msg):
     return False, None
 
 # 3. 删除广告留言
+BOT_NAME = '小助手Bot'
+
+def is_bot(msg):
+    return msg.get('name', '') == BOT_NAME
+
 deleted = 0
+changed = False
 clean_msgs = []
 for m in msgs:
+    if is_bot(m):
+        clean_msgs.append(m)
+        continue
     bad, pat = is_spam(m)
     if bad:
         print(f'  [删除] 疑似广告: "{m.get("content","")[:20]}..." (匹配: {pat})')
@@ -60,6 +69,8 @@ for m in msgs:
 from collections import defaultdict
 by_user = defaultdict(list)
 for m in clean_msgs:
+    if is_bot(m):
+        continue  # 机器人自己的留言不计入刷屏检测
     by_user[m.get('name', '匿名')].append(m)
 spam_users = []
 for user, user_msgs in by_user.items():
@@ -73,6 +84,8 @@ for user, user_msgs in by_user.items():
             deleted += 1
 
 data['messages'] = clean_msgs
+if len(clean_msgs) != len(msgs):
+    changed = True
 
 # 5. 机器人留言（每6小时发一次，用时间戳判断）
 BOT_LAST_FILE = 'bot_state.json'
@@ -105,6 +118,7 @@ if should_bot_speak and len(clean_msgs) > 0:
         'time': now_ms
     })
     bot_state['last_msg_time'] = now_ms
+    changed = True
     print(f'  [机器人发言] {reply}')
     
     # 上传bot状态
@@ -115,7 +129,11 @@ if should_bot_speak and len(clean_msgs) > 0:
         bot_payload = json.dumps({'message': 'update bot state', 'content': bot_b64, 'sha': bot_sha})
     api_put(f'https://api.github.com/repos/{REPO}/contents/{BOT_LAST_FILE}', bot_payload)
 
-# 6. 上传更新后的留言
+# 6. 上传更新后的留言（无变化则跳过，避免每 6 小时产生一条空提交）
+if not changed:
+    print('=== 无变化，跳过上传 ===')
+    raise SystemExit(0)
+
 new_json = json.dumps(data, ensure_ascii=False)
 b64 = base64.b64encode(new_json.encode('utf-8')).decode('ascii')
 payload = json.dumps({'message': f'bot patrol: deleted {deleted} spam', 'content': b64, 'sha': sha})

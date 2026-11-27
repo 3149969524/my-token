@@ -867,7 +867,7 @@
 
     <script>
         // ===== 暗号 =====
-        var PASSWORD = 'hmj1314520';
+        var PASSWORD = 'WangChao!2026#Yu';
 
         // ===== 外屋句子（给陌生人的）=====
         var outerSentences = [
@@ -1149,11 +1149,12 @@
         var currentCapsule = -1;
 
         // ===== 用户胶囊 GitHub 存储 =====
-        var CAP_GH_TOKEN = ['github_pat_','11CR3NF3I0','ZBJzKgb1Dn','LH_A156182','be1TmOD1JT','bcwxbcYDTx','4acfp6lzoO','g1V3RdHUVG','TG5WQv5Hgu','II'].join('');
+        var CAP_WRITE_API = 'https://YOUR-WORKER.workers.dev'; // TODO: 部署 Worker 后替换为实际地址
         var CAP_GH_OWNER = '3149969524';
         var CAP_GH_REPO = 'my-data';
         var CAP_GH_FILE = 'capsules.json';
-        var CAP_API_URL = 'https://api.github.com/repos/' + CAP_GH_OWNER + '/' + CAP_GH_REPO + '/contents/' + CAP_GH_FILE;
+        var CAP_API_URL = CAP_WRITE_API + '/read/' + CAP_GH_FILE;
+        var CAP_WRITE_URL = CAP_WRITE_API + '/write/' + CAP_GH_FILE;
         var CAP_RAW_URL = 'https://raw.githubusercontent.com/' + CAP_GH_OWNER + '/' + CAP_GH_REPO + '/main/' + CAP_GH_FILE;
         var CAP_CDN_URL = 'https://cdn.jsdelivr.net/gh/' + CAP_GH_OWNER + '/' + CAP_GH_REPO + '@main/' + CAP_GH_FILE;
         var userCapsules = [];
@@ -1215,7 +1216,7 @@
             var sha = '';
             try {
                 var resp = await fetch(CAP_API_URL, {
-                    headers: { 'Authorization': 'token ' + CAP_GH_TOKEN, 'Accept': 'application/vnd.github+json' }
+                    headers: { 'Accept': 'application/vnd.github+json' }
                 });
                 if (resp.ok) {
                     var meta = await resp.json();
@@ -1241,10 +1242,9 @@
                 });
             }
 
-            var resp = await fetch(CAP_API_URL, {
+            var resp = await fetch(CAP_WRITE_URL, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': 'token ' + CAP_GH_TOKEN,
                     'Accept': 'application/vnd.github+json',
                     'Content-Type': 'application/json'
                 },
@@ -1477,7 +1477,7 @@
             try {
                 // 先获取现有数据和 sha
                 var resp = await fetch(CAP_API_URL, {
-                    headers: { 'Authorization': 'token ' + CAP_GH_TOKEN, 'Accept': 'application/vnd.github+json' }
+                    headers: { 'Accept': 'application/vnd.github+json' }
                 });
                 if (!resp.ok) { showCapToast('删除失败 稍后再试'); return; }
                 var meta = await resp.json();
@@ -1496,11 +1496,10 @@
                     content: b64,
                     sha: sha
                 });
-                var resp2 = await fetch(CAP_API_URL, {
+                var resp2 = await fetch(CAP_WRITE_URL, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': 'token ' + CAP_GH_TOKEN,
-                        'Accept': 'application/vnd.github+json',
+                            'Accept': 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
                     body: payload
